@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from .schemas import Decision
 
 
@@ -16,3 +18,7 @@ class Journal:
         f = self.path / f"{d.decided_at:%Y-%m-%d}.jsonl"
         with f.open("a") as fh:
             fh.write(d.model_dump_json() + "\n")
+
+    def write_event(self, kind: str, model: BaseModel) -> None:
+        with (self.path / f"{kind}.jsonl").open("a") as fh:
+            fh.write(model.model_dump_json() + "\n")

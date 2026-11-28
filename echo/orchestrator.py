@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from .agents.base import Agent, AnalysisContext
 from .config import Config
 from .gate import RESEARCH_ROLES, GateInputs, evaluate
+from .broker import AlpacaBroker, ExecutionResult
 from .journal import Journal
 from .risk_engine import BreakerState, size_position
 from .schemas import Action, AgentReport, Code, Decision, Opportunity, Reason
@@ -23,13 +24,15 @@ PriceFn = Callable[[str], Awaitable[float]]
 
 class Echo:
     def __init__(self, cfg: Config, agents: dict[str, Agent], price_fn: PriceFn,
-                 breaker: BreakerState | None = None, journal: Journal | None = None):
+                 breaker: BreakerState | None = None, journal: Journal | None = None,
+                 broker: AlpacaBroker | None = None):
         missing = {*RESEARCH_ROLES, "risk"} - agents.keys()
         if missing:
             raise ValueError(f"missing required agents: {sorted(missing)}")
         self.cfg, self.agents, self.price_fn = cfg, agents, price_fn
         self.breaker = breaker or BreakerState.start(cfg.system.starting_equity)
         self.journal = journal
+        self.broker = broker
 
     async def _run(self, role: str, ctx: AnalysisContext) -> AgentReport | Reason:
         try:
@@ -85,3 +88,18 @@ class Echo:
         if self.journal:
             self.journal.write(decision)
         return decision
+
+    async def run(self, opp: Opportunity, ctx: AnalysisContext | None = None) -> tuple[Decision, ExecutionResult | None]:
+        """evaluate + execute. Only a LIVE decision ever reaches the broker."""
+        if self.broker:
+            try:
+                self.breaker.equity = await self.broker.get_equity()
+            except Exception:
+                pass  # keep last known equity; sizing only ever shrinks with equity
+        decision = await self.evaluate(opp, ctx)
+        result = None
+        if decision.action is Action.LIVE and self.broker:
+            result = await self.broker.submit(decision)
+            if self.journal:
+                self.journal.write_event("execution", result)
+        return decision, result

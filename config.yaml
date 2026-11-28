@@ -31,5 +31,12 @@ llm:
   default_model: claude-opus-5-5
   effort: medium
 
+broker:
+  provider: alpaca
+  paper: true              # keys via env: ALPACA_API_KEY / ALPACA_SECRET_KEY
+  fill_timeout_sec: 15
+  poll_interval_sec: 0.5
+  require_market_open: true
+
 journal:
   dir: journal

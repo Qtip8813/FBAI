@@ -2,7 +2,7 @@
 
 Gated multi-agent trading orchestrator. Spec: [`Echo_me_agent.md`](Echo_me_agent.md).
 
-**Status:** steps 1-2 (gate, risk engine, agent interfaces). No broker connection, no order placement, `mode: paper`.
+**Status:** steps 1-3 (gate, risk engine, agents, Alpaca adapter). Paper endpoint only; live endpoint needs `broker.paper: false` + `ECHO_ALLOW_LIVE_BROKER=yes`. Smoke test: `python scripts/alpaca_smoke.py`.
 
 ```
 echo/schemas.py       typed contracts (strict pydantic, no NaN/extra fields)
@@ -10,6 +10,7 @@ echo/gate.py          pure AND-gate + fail-closed rules (no LLM, no I/O)
 echo/risk_engine.py   risk-at-stop sizing + circuit breakers (deterministic)
 echo/agents/          Agent protocol, StubAgent (tests), ClaudeAgent (structured outputs)
 echo/orchestrator.py  parallel research -> risk audit -> gate -> Decision (+ JSONL journal)
+echo/broker.py        Alpaca paper adapter: fill -> verified stop (else flatten), reconcile, kill switch
 config.yaml           all thresholds
 ```
 

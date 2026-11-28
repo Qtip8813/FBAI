@@ -47,6 +47,14 @@ class LLMCfg(_C):
     effort: Literal["low", "medium", "high", "xhigh", "max"] = "medium"
 
 
+class BrokerCfg(_C):
+    provider: str = "alpaca"
+    paper: bool = True  # live endpoint additionally requires env ECHO_ALLOW_LIVE_BROKER=yes
+    fill_timeout_sec: float = 15
+    poll_interval_sec: float = 0.5
+    require_market_open: bool = True
+
+
 class JournalCfg(_C):
     dir: str = "journal"
 
@@ -57,6 +65,7 @@ class Config(_C):
     risk_management: RiskCfg = RiskCfg()
     circuit_breakers: BreakerCfg = BreakerCfg()
     llm: LLMCfg = LLMCfg()
+    broker: BrokerCfg = BrokerCfg()
     journal: JournalCfg = JournalCfg()
 
 
