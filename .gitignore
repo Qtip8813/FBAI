@@ -4,3 +4,9 @@ __pycache__/
 .env
 journal/
 *.egg-info/
+# generated vault notes contain trading data; keep structure, not records
+vault/Decisions/*
+vault/Executions/*
+vault/Assets/*
+!vault/*/.gitkeep
+vault/.obsidian/workspace*.json

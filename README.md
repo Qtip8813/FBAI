@@ -19,3 +19,6 @@ Run: `pip install -e .[dev] && pytest`
 Live Claude agents need `ANTHROPIC_API_KEY`. Agents only reason over data we pass in (`AnalysisContext`); they cannot fetch, and have no broker access.
 
 Deviations from the spec for a ~$20 account: sizing is by risk-at-stop (1% of equity) with a 50% notional cap, because the spec's 2% allocation ($0.40) is below practical order size.
+
+## Obsidian
+`vault/` is an Obsidian vault. Pass `vault=VaultWriter("vault")` to `Echo` and every decision/execution becomes a note. Open it in Obsidian: *Open folder as vault* -> `FBAI/vault`. Install the **Dataview** plugin for `Dashboard.md`. Generated notes are git-ignored (they contain trading data); structure, templates and your `Lessons/` are committed.

@@ -17,6 +17,7 @@ from .gate import RESEARCH_ROLES, GateInputs, evaluate
 from .broker import AlpacaBroker, ExecutionResult
 from .journal import Journal
 from .risk_engine import BreakerState, size_position
+from .vault import VaultWriter
 from .schemas import Action, AgentReport, Code, Decision, Opportunity, Reason
 
 PriceFn = Callable[[str], Awaitable[float]]
@@ -25,7 +26,7 @@ PriceFn = Callable[[str], Awaitable[float]]
 class Echo:
     def __init__(self, cfg: Config, agents: dict[str, Agent], price_fn: PriceFn,
                  breaker: BreakerState | None = None, journal: Journal | None = None,
-                 broker: AlpacaBroker | None = None):
+                 broker: AlpacaBroker | None = None, vault: VaultWriter | None = None):
         missing = {*RESEARCH_ROLES, "risk"} - agents.keys()
         if missing:
             raise ValueError(f"missing required agents: {sorted(missing)}")
@@ -33,6 +34,7 @@ class Echo:
         self.breaker = breaker or BreakerState.start(cfg.system.starting_equity)
         self.journal = journal
         self.broker = broker
+        self.vault = vault
 
     async def _run(self, role: str, ctx: AnalysisContext) -> AgentReport | Reason:
         try:
@@ -87,7 +89,16 @@ class Echo:
 
         if self.journal:
             self.journal.write(decision)
+        if self.vault:
+            self._safe_vault(lambda: self.vault.write_decision(decision))
         return decision
+
+    @staticmethod
+    def _safe_vault(fn) -> None:
+        try:
+            fn()
+        except Exception:
+            pass  # note-taking must never affect trading
 
     async def run(self, opp: Opportunity, ctx: AnalysisContext | None = None) -> tuple[Decision, ExecutionResult | None]:
         """evaluate + execute. Only a LIVE decision ever reaches the broker."""
@@ -102,4 +113,6 @@ class Echo:
             result = await self.broker.submit(decision)
             if self.journal:
                 self.journal.write_event("execution", result)
+            if self.vault:
+                self._safe_vault(lambda: self.vault.write_execution(result, f"{decision.decided_at:%Y-%m-%dT%H%M%S}"))
         return decision, result
