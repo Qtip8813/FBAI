@@ -30,6 +30,7 @@ class RiskCfg(_C):
     risk_per_trade_pct: float = Field(1.0, gt=0, le=5)
     max_position_pct: float = Field(50.0, gt=0, le=100)
     min_notional_usd: float = 1.0
+    max_open_positions: int = Field(1, ge=1)
     default_stop_loss_pct: float = 1.5
     slippage_protection_pct: float = 0.5
 
@@ -55,6 +56,17 @@ class BrokerCfg(_C):
     require_market_open: bool = True
 
 
+class ScoutCfg(_C):
+    watchlist: list[str] = ["SPY", "QQQ", "IWM", "AAPL", "MSFT", "NVDA", "AMD", "TSLA", "AMZN", "META", "GOOGL"]
+    lookback_days: int = 100
+    min_price: float = 5.0
+    min_avg_dollar_volume: float = 5_000_000
+    volume_spike_x: float = 2.0
+    max_rsi: float = 80
+    max_opportunities: int = 3
+    cooldown_min: float = 60
+
+
 class JournalCfg(_C):
     dir: str = "journal"
 
@@ -66,6 +78,7 @@ class Config(_C):
     circuit_breakers: BreakerCfg = BreakerCfg()
     llm: LLMCfg = LLMCfg()
     broker: BrokerCfg = BrokerCfg()
+    scout: ScoutCfg = ScoutCfg()
     journal: JournalCfg = JournalCfg()
 
 

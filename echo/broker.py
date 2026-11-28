@@ -77,6 +77,9 @@ class AlpacaBroker:
     async def get_price(self, asset: str) -> float:
         return (await self.latest_trade(asset))[0]
 
+    async def open_symbols(self) -> set[str]:
+        return {p.symbol for p in await self._positions()}
+
     async def _open_orders(self, asset: str | None = None) -> list[Any]:
         req = GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=[asset] if asset else None)
         return list(await asyncio.to_thread(self.trading.get_orders, req))

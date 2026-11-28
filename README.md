@@ -22,3 +22,8 @@ Deviations from the spec for a ~$20 account: sizing is by risk-at-stop (1% of eq
 
 ## Obsidian
 `vault/` is an Obsidian vault. Pass `vault=VaultWriter("vault")` to `Echo` and every decision/execution becomes a note. Open it in Obsidian: *Open folder as vault* -> `FBAI/vault`. Install the **Dataview** plugin for `Dashboard.md`. Generated notes are git-ignored (they contain trading data); structure, templates and your `Lessons/` are committed.
+
+## Scout & data
+`echo/data.py` (Alpaca daily bars, latest trade, news; deterministic features), `echo/scout.py` (volume-spike / 20-day-breakout screener with liquidity, staleness, overextension and cooldown filters), `echo/runner.py` (`cycle()`: scout -> news -> swarm -> gate -> execute, one new position per cycle, `reconcile()` first). `python scripts/scan_once.py` runs the Scout read-only on live data.
+
+Data limits the agents are told about: daily bars only (no intraday), IEX-feed volume on the free tier, news headlines only (no social/whale-flow source yet, so the Sentiment agent has little to work with and should return NEUTRAL).

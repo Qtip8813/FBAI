@@ -15,6 +15,7 @@ gate:
 risk_management:
   risk_per_trade_pct: 1.0        # equity risked at the stop (sizes the position)
   max_position_pct: 50.0         # hard cap on notional as % of equity (tiny acct => fewer, larger lots)
+  max_open_positions: 1
   min_notional_usd: 1.0          # Alpaca fractional/notional minimum
   default_stop_loss_pct: 1.5
   slippage_protection_pct: 0.5
@@ -37,6 +38,16 @@ broker:
   fill_timeout_sec: 15
   poll_interval_sec: 0.5
   require_market_open: true
+
+scout:
+  watchlist: [SPY, QQQ, IWM, AAPL, MSFT, NVDA, AMD, TSLA, AMZN, META, GOOGL]
+  lookback_days: 100
+  min_price: 5.0
+  min_avg_dollar_volume: 5000000   # IEX-feed volume understates real volume; tune after looking at data
+  volume_spike_x: 2.0
+  max_rsi: 80
+  max_opportunities: 3
+  cooldown_min: 60
 
 journal:
   dir: journal
