@@ -1,0 +1,14 @@
+[project]
+name = "echo-me-agent"
+version = "1.1.0"
+requires-python = ">=3.11"
+dependencies = ["pydantic>=2.6", "pyyaml>=6", "anthropic>=1.0"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[tool.setuptools]
+packages = ["echo", "echo.agents"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

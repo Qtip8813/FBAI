@@ -1,0 +1,20 @@
+# Echo
+
+Gated multi-agent trading orchestrator. Spec: [`Echo_me_agent.md`](Echo_me_agent.md).
+
+**Status:** steps 1-2 (gate, risk engine, agent interfaces). No broker connection, no order placement, `mode: paper`.
+
+```
+echo/schemas.py       typed contracts (strict pydantic, no NaN/extra fields)
+echo/gate.py          pure AND-gate + fail-closed rules (no LLM, no I/O)
+echo/risk_engine.py   risk-at-stop sizing + circuit breakers (deterministic)
+echo/agents/          Agent protocol, StubAgent (tests), ClaudeAgent (structured outputs)
+echo/orchestrator.py  parallel research -> risk audit -> gate -> Decision (+ JSONL journal)
+config.yaml           all thresholds
+```
+
+Run: `pip install -e .[dev] && pytest`
+
+Live Claude agents need `ANTHROPIC_API_KEY`. Agents only reason over data we pass in (`AnalysisContext`); they cannot fetch, and have no broker access.
+
+Deviations from the spec for a ~$20 account: sizing is by risk-at-stop (1% of equity) with a 50% notional cap, because the spec's 2% allocation ($0.40) is below practical order size.

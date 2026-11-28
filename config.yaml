@@ -1,0 +1,35 @@
+# Echo config. Defaults are deliberately conservative. Secrets come from env vars, never this file.
+system:
+  mode: paper            # paper | live | backtest  (live is never the default)
+  starting_equity: 20.0
+  long_only: true        # stocks, small cash account: no shorting
+
+gate:
+  live_research_threshold: 85
+  paper_research_threshold: 60
+  risk_score_threshold: 70
+  require_direction_agreement: true
+  agent_ttl_sec: 30
+  max_input_age_sec: 60
+
+risk_management:
+  risk_per_trade_pct: 1.0        # equity risked at the stop (sizes the position)
+  max_position_pct: 50.0         # hard cap on notional as % of equity (tiny acct => fewer, larger lots)
+  min_notional_usd: 1.0          # Alpaca fractional/notional minimum
+  default_stop_loss_pct: 1.5
+  slippage_protection_pct: 0.5
+
+circuit_breakers:
+  max_consecutive_losses: 3
+  session_drawdown_limit_pct: 4.0
+  max_drawdown_pct: 5.0
+  cooldown_period_hours: 4
+
+llm:
+  provider: anthropic
+  # Per-agent models. Cheaper models for high-volume agents once validated.
+  default_model: claude-opus-5-5
+  effort: medium
+
+journal:
+  dir: journal
