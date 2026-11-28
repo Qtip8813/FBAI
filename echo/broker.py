@@ -16,6 +16,7 @@ import os
 from datetime import datetime
 from typing import Any
 
+from alpaca.data.enums import DataFeed
 from alpaca.data.historical import StockHistoricalDataClient
 from alpaca.data.requests import StockLatestTradeRequest
 from alpaca.trading.client import TradingClient
@@ -70,7 +71,7 @@ class AlpacaBroker:
         return float(acct.equity)
 
     async def latest_trade(self, asset: str) -> tuple[float, datetime]:
-        res = await asyncio.to_thread(self.data.get_stock_latest_trade, StockLatestTradeRequest(symbol_or_symbols=asset))
+        res = await asyncio.to_thread(self.data.get_stock_latest_trade, StockLatestTradeRequest(symbol_or_symbols=asset, feed=DataFeed.IEX))
         t = res[asset]
         return float(t.price), t.timestamp
 
@@ -79,6 +80,14 @@ class AlpacaBroker:
 
     async def open_symbols(self) -> set[str]:
         return {p.symbol for p in await self._positions()}
+
+    async def positions_detail(self) -> list[dict]:
+        return [{"symbol": p.symbol, "qty": float(p.qty), "avg_entry": float(p.avg_entry_price),
+                 "price": float(p.current_price), "market_value": float(p.market_value),
+                 "unrealized_pl": float(p.unrealized_pl)} for p in await self._positions()]
+
+    async def clock(self) -> Any:
+        return await asyncio.to_thread(self.trading.get_clock)
 
     async def _open_orders(self, asset: str | None = None) -> list[Any]:
         req = GetOrdersRequest(status=QueryOrderStatus.OPEN, symbols=[asset] if asset else None)

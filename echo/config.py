@@ -31,6 +31,8 @@ class RiskCfg(_C):
     max_position_pct: float = Field(50.0, gt=0, le=100)
     min_notional_usd: float = 1.0
     max_open_positions: int = Field(1, ge=1)
+    # Trade as if the account were this size (paper accounts start at $100k). Equity changes still flow through.
+    equity_cap_usd: float | None = Field(None, gt=0)
     default_stop_loss_pct: float = 1.5
     slippage_protection_pct: float = 0.5
 
@@ -65,6 +67,18 @@ class ScoutCfg(_C):
     max_rsi: float = 80
     max_opportunities: int = 3
     cooldown_min: float = 60
+    max_candidates_per_day: int = 10  # caps LLM spend: each candidate costs 4 model calls
+
+
+class ScheduleCfg(_C):
+    interval_sec: float = 60
+    flatten_minutes_before_close: float = 10
+    state_dir: str = "state"
+
+
+class UiCfg(_C):
+    host: str = "127.0.0.1"
+    port: int = 8765
 
 
 class JournalCfg(_C):
@@ -79,6 +93,8 @@ class Config(_C):
     llm: LLMCfg = LLMCfg()
     broker: BrokerCfg = BrokerCfg()
     scout: ScoutCfg = ScoutCfg()
+    schedule: ScheduleCfg = ScheduleCfg()
+    ui: UiCfg = UiCfg()
     journal: JournalCfg = JournalCfg()
 
 

@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Echo</title>
+<style>
+:root{--bg:#0e1116;--panel:#161b22;--line:#252c36;--fg:#e6edf3;--mut:#8b96a5;--ok:#3fb950;--warn:#d29922;--bad:#f85149;--acc:#58a6ff}
+@media (prefers-color-scheme: light){:root{--bg:#f6f8fa;--panel:#fff;--line:#d8dee4;--fg:#1f2328;--mut:#656d76;--ok:#1a7f37;--warn:#9a6700;--bad:#cf222e;--acc:#0969da}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:13px/1.45 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0}
+h1{font-size:15px;margin:0;letter-spacing:.04em}
+.pill{padding:2px 8px;border-radius:999px;border:1px solid var(--line);font-size:11px;font-weight:600}
+.PAPER,.ok{color:var(--ok);border-color:var(--ok)}.LIVE,.bad{color:var(--bad);border-color:var(--bad)}.warn{color:var(--warn);border-color:var(--warn)}.REJECT{color:var(--mut)}
+.kv{color:var(--mut)}.kv b{color:var(--fg);font-variant-numeric:tabular-nums}
+button{font:inherit;font-weight:700;padding:5px 12px;border-radius:6px;border:1px solid var(--bad);background:transparent;color:var(--bad);cursor:pointer;margin-left:auto}
+button:hover{background:var(--bad);color:#fff}
+main{display:grid;gap:12px;padding:12px 16px;grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+section.wide{grid-column:1/-1}
+h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:0 0 8px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-weight:600;color:var(--mut);text-align:left;font-size:11px}td,th{padding:3px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:right}tr:last-child td{border-bottom:0}
+.dim{color:var(--mut)}.up{color:var(--ok)}.down{color:var(--bad)}.trig{color:var(--acc);font-weight:600}
+.dec{padding:6px 0;border-bottom:1px solid var(--line);cursor:pointer}.dec:last-child{border:0}
+.dec .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.codes{color:var(--mut);font-size:11px}
+.detail{display:none;margin:6px 0 2px 8px;color:var(--mut);font-size:12px}.dec.open .detail{display:block}
+.settings{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:2px 16px}.settings div{display:flex;justify-content:space-between;gap:8px}
+.empty{color:var(--mut);padding:6px 0}
+body.compact main{grid-template-columns:1fr}body.compact .hide-compact{display:none}body.compact header{padding:6px 10px}
+body.compact{font-size:12px}
+</style></head><body>
+<header>
+  <h1>ECHO</h1><span id="mode" class="pill">…</span><span id="mkt" class="pill">…</span>
+  <span class="kv">equity <b id="eq">–</b></span><span class="kv">action <b id="act">–</b></span>
+  <span class="kv hide-compact">updated <b id="upd">–</b></span>
+  <button id="kill" title="Flatten all positions and stop trading until the KILL file is removed">KILL</button>
+</header>
+<main>
+  <section><h2>Positions</h2><div id="pos"></div></section>
+  <section><h2>Circuit breaker</h2><div id="brk"></div></section>
+  <section class="wide hide-compact"><h2>Market watch (Scout)</h2><div id="mkttbl"></div></section>
+  <section class="wide"><h2>Decisions (click for agent notes)</h2><div id="dec"></div></section>
+  <section class="wide hide-compact"><h2>Settings (read-only; edit config.yaml and restart)</h2><div id="set" class="settings"></div></section>
+</main>
+<script>
+const TOKEN="__TOKEN__";
+const $=id=>document.getElementById(id);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const num=(v,d=2)=>v==null?"–":Number(v).toFixed(d);
+const usd=v=>v==null?"–":(v<0?"-$":"$")+Math.abs(v).toFixed(2);
+if(location.search.includes("compact"))document.body.classList.add("compact");
+function table(cols,rows,empty){
+  if(!rows.length)return el("div","empty",empty);
+  const t=el("table"),h=el("tr");cols.forEach(c=>h.append(el("th",c.n?"n":"",c.h)));t.append(h);
+  rows.forEach(r=>{const tr=el("tr");cols.forEach(c=>{const td=el("td",(c.n?"n ":"")+(c.cls?c.cls(r):""),c.f(r));tr.append(td)});t.append(tr)});return t}
+function render(s,decs){
+  const mode=$("mode");
+  const real=s.mode==="live"&&s.paper_endpoint===false;
+  mode.textContent=real?"LIVE MONEY":s.mode==="live"?"PAPER ACCOUNT":s.mode==="paper"?"DRY RUN (no orders)":(s.mode||"?").toUpperCase();
+  mode.className="pill "+(real?"LIVE":"PAPER");
+  const m=$("mkt");m.textContent=s.market_open==null?"clock ?":s.market_open?"market open":"market closed";m.className="pill "+(s.market_open?"ok":"warn");
+  $("eq").textContent=usd(s.equity);$("act").textContent=s.killed?"KILLED":(s.action||"–");
+  $("upd").textContent=s.updated_at?new Date(s.updated_at).toLocaleTimeString():"–";
+  $("pos").replaceChildren(table([{h:"Sym",f:r=>r.symbol},{h:"Qty",n:1,f:r=>num(r.qty,4)},{h:"Entry",n:1,f:r=>num(r.avg_entry)},{h:"Last",n:1,f:r=>num(r.price)},
+    {h:"P&L",n:1,f:r=>usd(r.unrealized_pl),cls:r=>r.unrealized_pl>=0?"up":"down"}],s.positions||[],"flat"));
+  const b=s.breaker||{},bx=$("brk");bx.replaceChildren();
+  [["state",b.tripped?"TRIPPED: "+(b.detail||""):"ok"],["consecutive losses",b.consecutive_losses],["session start",usd(b.session_start_equity)],["peak",usd(b.peak_equity)],["halted",b.halted?"YES (manual reset)":"no"],["candidates today",s.candidates_today]]
+   .forEach(([k,v])=>{const d=el("div","kv");d.append(k+": ",el("b",b.tripped&&k==="state"?"down":"",v==null?"–":String(v)));bx.append(d)});
+  $("mkttbl").replaceChildren(table([{h:"Sym",f:r=>r.symbol},{h:"Price",n:1,f:r=>num(r.price)},{h:"Vol×",n:1,f:r=>num(r.volume_ratio,1)},{h:"RSI",n:1,f:r=>num(r.rsi14,0)},
+    {h:"vs 20d hi",n:1,f:r=>r.vs_20d_high==null?"–":num(r.vs_20d_high)+"%"},{h:"ATR%",n:1,f:r=>num(r.atr_pct)},{h:"Status",f:r=>r.status,cls:r=>r.status.startsWith("TRIGGER")?"trig":"dim"}],s.market||[],"no scan yet"));
+  const dx=$("dec");dx.replaceChildren();
+  if(!decs.length)dx.append(el("div","empty","no decisions yet"));
+  decs.forEach(d=>{const w=el("div","dec"),r=el("div","row");
+    r.append(el("span","pill "+d.action,d.action),el("b","",d.asset),el("span","dim",new Date(d.at).toLocaleTimeString()),
+      el("span","kv","research "+num(d.research_score,0)+" · risk "+num(d.risk_score,0)));
+    if(d.order)r.append(el("span","kv","$"+num(d.order.notional_usd)+" stop "+num(d.order.stop_price)));
+    r.append(el("span","codes",[...new Set(d.reasons.map(x=>x.code))].join(" ")));
+    const det=el("div","detail");
+    d.reasons.forEach(x=>det.append(el("div","",x.code+": "+x.detail)));
+    d.reports.forEach(x=>det.append(el("div","",x.role+" "+x.bias+" "+num(x.score,0)+(x.points.length?" — "+x.points.join(" | "):""))));
+    w.append(r,det);w.onclick=()=>w.classList.toggle("open");dx.append(w)});
+  const st=$("set");st.replaceChildren();
+  Object.entries(s.settings||{}).forEach(([k,v])=>{const d=el("div","kv");d.append(el("span","",k),el("b","",Array.isArray(v)?v.join(" "):String(v)));st.append(d)});
+}
+async function poll(){
+  try{const [s,d]=await Promise.all([fetch("/api/status").then(r=>r.json()),fetch("/api/decisions").then(r=>r.json())]);render(s,d)}
+  catch(e){$("act").textContent="disconnected"}
+}
+$("kill").onclick=async()=>{
+  if(!confirm("Flatten all positions and stop trading?"))return;
+  const r=await fetch("/api/kill",{method:"POST",headers:{"X-Echo-Token":TOKEN}});
+  $("act").textContent=r.ok?"KILL sent":"kill failed";poll()};
+poll();setInterval(poll,3000);
+</script></body></html>

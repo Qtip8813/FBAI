@@ -10,3 +10,4 @@ vault/Executions/*
 vault/Assets/*
 !vault/*/.gitkeep
 vault/.obsidian/workspace*.json
+state/

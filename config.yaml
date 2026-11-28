@@ -16,6 +16,7 @@ risk_management:
   risk_per_trade_pct: 1.0        # equity risked at the stop (sizes the position)
   max_position_pct: 50.0         # hard cap on notional as % of equity (tiny acct => fewer, larger lots)
   max_open_positions: 1
+  equity_cap_usd: 20.0           # virtual account size: sizing & breakers act as if equity = $20 + P&L
   min_notional_usd: 1.0          # Alpaca fractional/notional minimum
   default_stop_loss_pct: 1.5
   slippage_protection_pct: 0.5
@@ -48,6 +49,16 @@ scout:
   max_rsi: 80
   max_opportunities: 3
   cooldown_min: 60
+  max_candidates_per_day: 10       # LLM spend cap: 4 model calls per candidate
+
+schedule:
+  interval_sec: 60
+  flatten_minutes_before_close: 10   # fractional stops are DAY-only: everything is flat before the close
+  state_dir: state
+
+ui:
+  host: 127.0.0.1                    # local only
+  port: 8765
 
 journal:
   dir: journal

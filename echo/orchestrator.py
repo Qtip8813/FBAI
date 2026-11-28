@@ -35,6 +35,7 @@ class Echo:
         self.journal = journal
         self.broker = broker
         self.vault = vault
+        self.equity_transform: Callable[[float], float] = lambda e: e
 
     async def _run(self, role: str, ctx: AnalysisContext) -> AgentReport | Reason:
         try:
@@ -104,7 +105,7 @@ class Echo:
         """evaluate + execute. Only a LIVE decision ever reaches the broker."""
         if self.broker:
             try:
-                self.breaker.equity = await self.broker.get_equity()
+                self.breaker.equity = self.equity_transform(await self.broker.get_equity())
             except Exception:
                 pass  # keep last known equity; sizing only ever shrinks with equity
         decision = await self.evaluate(opp, ctx)

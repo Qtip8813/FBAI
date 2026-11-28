@@ -46,6 +46,22 @@ class BreakerState:
     def start(cls, equity: float) -> "BreakerState":
         return cls(session_start_equity=equity, peak_equity=equity, equity=equity)
 
+    def to_dict(self) -> dict:
+        return {"session_start_equity": self.session_start_equity, "peak_equity": self.peak_equity,
+                "equity": self.equity, "consecutive_losses": self.consecutive_losses,
+                "cooldown_until": self.cooldown_until.isoformat() if self.cooldown_until else None,
+                "halted": self.halted}
+
+    @classmethod
+    def from_dict(cls, d: dict) -> "BreakerState":
+        cu = d.get("cooldown_until")
+        return cls(d["session_start_equity"], d["peak_equity"], d["equity"], d.get("consecutive_losses", 0),
+                   datetime.fromisoformat(cu) if cu else None, d.get("halted", False))
+
+    def new_session(self, equity: float) -> None:
+        self.session_start_equity = self.equity = equity
+        self.peak_equity = max(self.peak_equity, equity)
+
     def record_trade(self, pnl: float, now: datetime, cfg: Config) -> None:
         b = cfg.circuit_breakers
         self.equity += pnl
