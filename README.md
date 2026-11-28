@@ -33,6 +33,7 @@ Data limits the agents are told about: daily bars only (no intraday), IEX-feed v
 export ALPACA_API_KEY=... ALPACA_SECRET_KEY=... ANTHROPIC_API_KEY=...
 python scripts/run_bot.py        # loop + dashboard at http://127.0.0.1:8765  (?compact = small overlay)
 python scripts/ui_demo.py        # preview the dashboard with sample data, no keys
+python scripts/start.py          # guided: keys -> smoke test -> scan -> start bot
 ```
 - **Scheduler** (`echo/scheduler.py`): each minute: KILL file -> flatten & stop; market closed -> idle; last 10 min -> flatten once, no entries; breaker tripped -> no LLM spend; else one cycle. Errors never trade.
 - **Persistent state** (`state/`, git-ignored): breaker (losses, cooldown, max-drawdown halt), scout cooldowns and daily LLM budget, open-trade tracking. Atomic writes; a corrupt state file refuses to start rather than resetting the breakers. `python scripts/reset_halt.py` is the human-only reset.
