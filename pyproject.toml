@@ -6,9 +6,10 @@ dependencies = ["pydantic>=2.6", "pyyaml>=6", "anthropic>=1.0", "alpaca-py>=0.40
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+chat = ["openai>=2"]   # only for non-Claude buddies in the group chat
 
 [tool.setuptools]
-packages = ["echo", "echo.agents"]
+packages = ["echo", "echo.agents", "chatroom"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

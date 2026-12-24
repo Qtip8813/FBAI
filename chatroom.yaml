@@ -1,0 +1,42 @@
+# Buddy list for the group chat (python scripts/chat.py). Keys come from env vars or .env, never this file.
+you: You            # your screen name
+host: 127.0.0.1     # local only
+port: 8770
+history_dir: state/chat
+
+# name: no spaces (it is what you type after @). provider: claude | openai (= any OpenAI-compatible endpoint).
+# A buddy with a blank model or a missing key shows as offline. See what your key can use:
+#   python scripts/chat.py --models GPT
+buddies:
+  - name: Opus
+    provider: claude
+    model: claude-opus-5-6
+    effort: medium
+    color: "#c00000"
+  - name: Sonnet
+    provider: claude
+    model: claude-sonnet-5-6
+    effort: medium
+    color: "#0000c0"
+  - name: Haiku
+    provider: claude
+    model: claude-haiku-5-5
+    effort: low
+    color: "#007a3d"
+  - name: GPT
+    provider: openai
+    model: ""
+    api_key_env: OPENAI_API_KEY
+    color: "#8a4b00"
+  - name: Gemini
+    provider: openai
+    model: ""
+    base_url: https://generativelanguage.googleapis.com/v1beta/openai/
+    api_key_env: GEMINI_API_KEY
+    color: "#7a1fa2"
+  - name: Local             # Ollama / LM Studio / vLLM on this machine; no key needed
+    provider: openai
+    model: ""
+    base_url: http://localhost:11434/v1
+    color: "#00707a"
+  # Optional per buddy:  persona: "Skeptic. Attack the weakest assumption first."
