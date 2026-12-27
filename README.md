@@ -14,7 +14,15 @@ echo/broker.py        Alpaca paper adapter: fill -> verified stop (else flatten)
 config.yaml           all thresholds
 ```
 
-Run: `pip install -e .[dev] && pytest`
+Install and test with the locked versions (hash-checked):
+```
+pip install --require-hashes -r requirements-dev.lock && pip install --no-deps -e . && pytest
+```
+`requirements.lock` is the same without the test tools. After changing dependencies in `pyproject.toml`, or to take updates, regenerate both with [uv](https://docs.astral.sh/uv/) (add `--upgrade` for updates):
+```
+uv pip compile pyproject.toml --universal --python-version 3.11 --generate-hashes -o requirements.lock
+uv pip compile pyproject.toml --extra dev --universal --python-version 3.11 --generate-hashes -c requirements.lock -o requirements-dev.lock
+```
 
 Live Claude agents need `ANTHROPIC_API_KEY`. Agents only reason over data we pass in (`AnalysisContext`); they cannot fetch, and have no broker access.
 

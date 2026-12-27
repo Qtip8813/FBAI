@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 .pytest_cache/
 .env
+.env.*
 journal/
 *.egg-info/
 # generated vault notes contain trading data; keep structure, not records

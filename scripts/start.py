@@ -12,10 +12,12 @@ import getpass
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENV_FILE = ROOT / ".env"
+LOCK_FILE = ROOT / "requirements.lock"
 NEEDS = {  # name -> (prompt, secret?, required for)
     "ALPACA_API_KEY": ("Alpaca paper Key ID", False, {"smoke", "scan", "order", "bot"}),
     "ALPACA_SECRET_KEY": ("Alpaca paper Secret Key", True, {"smoke", "scan", "order", "bot"}),
@@ -26,11 +28,31 @@ NEEDS = {  # name -> (prompt, secret?, required for)
 def load_env() -> None:
     if not ENV_FILE.exists():
         return
-    for line in ENV_FILE.read_text().splitlines():
+    for line in ENV_FILE.read_text(encoding="utf-8").splitlines():
         line = line.strip()
         if line and not line.startswith("#") and "=" in line:
             k, v = line.split("=", 1)
             os.environ.setdefault(k.strip(), v.strip().strip("'\""))
+
+
+def save_env(path: Path, new: dict[str, str]) -> None:
+    """Append keys to an env file that is never readable by other users, not even briefly.
+
+    mkstemp creates the file with mode 0600 before any secret is written; os.replace then swaps it in atomically, so
+    an interrupted save can't leave a half-written .env either.
+    """
+    path = path.resolve()  # if .env is a symlink, update what it points to
+    existing = path.read_text(encoding="utf-8") if path.exists() else ""
+    if existing and not existing.endswith("\n"):
+        existing += "\n"
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".env.")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(existing + "".join(f"{k}={v}\n" for k, v in new.items()))
+        os.replace(tmp, path)
+    except BaseException:
+        os.unlink(tmp)
+        raise
 
 
 def ensure_keys(step: str) -> None:
@@ -42,9 +64,7 @@ def ensure_keys(step: str) -> None:
                 sys.exit(f"{name} is required for '{step}'.")
             os.environ[name] = new[name] = val
     if new and input("Save to .env (git-ignored, chmod 600)? [y/N] ").lower() == "y":
-        existing = ENV_FILE.read_text() if ENV_FILE.exists() else ""
-        ENV_FILE.write_text(existing + "".join(f"{k}={v}\n" for k, v in new.items()))
-        ENV_FILE.chmod(0o600)
+        save_env(ENV_FILE, new)
         print(f"saved to {ENV_FILE}")
 
 
@@ -57,7 +77,9 @@ def check_deps() -> None:
         import alpaca, anthropic, pydantic, yaml  # noqa: F401
     except ImportError:
         print("installing dependencies...")
-        subprocess.check_call([sys.executable, "-m", "pip", "install", "-e", str(ROOT)])
+        pip = [sys.executable, "-m", "pip", "install"]
+        subprocess.check_call([*pip, "--require-hashes", "-r", str(LOCK_FILE)])
+        subprocess.check_call([*pip, "--no-deps", "-e", str(ROOT)])
 
 
 def confirm_bot() -> bool:
