@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Buddy chat</title>
+<style>
+:root{color-scheme:light;--face:#d6d2c9;--hi:#fff;--lo:#87837a;--dk:#3c3a35;--ink:#111;--mut:#55524b;--b1:#0a246a;--b2:#5f8fd8}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#23706f;color:var(--ink);font:14px/1.4 Tahoma,Verdana,"DejaVu Sans",sans-serif;overflow:hidden}
+button,select,textarea{font:inherit;color:inherit}
+button,select{min-height:30px;padding:3px 12px;background:var(--face);border:1px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:inset -1px -1px 0 var(--lo);border-radius:0;cursor:pointer}
+button:active,button.on{border-color:var(--dk) var(--hi) var(--hi) var(--dk);box-shadow:inset 1px 1px 0 var(--lo)}
+button:disabled{color:var(--lo);cursor:default}
+:focus-visible{outline:2px dotted #000;outline-offset:-4px}
+#desk{position:absolute;inset:0 0 42px 0;z-index:0}
+.win{position:absolute;display:flex;flex-direction:column;background:var(--face);padding:3px;border:1px solid;border-color:var(--hi) var(--dk) var(--dk) var(--hi);box-shadow:inset -1px -1px 0 var(--lo),3px 4px 0 rgba(0,0,0,.25)}
+.win[hidden]{display:none}
+.bar{display:flex;align-items:center;gap:6px;padding:3px 4px 3px 8px;color:#fff;font-weight:700;background:#7d7a73;cursor:move;touch-action:none;user-select:none}
+.win.top .bar{background:linear-gradient(90deg,var(--b1),var(--b2))}
+.bar span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar button{min-height:22px;width:26px;padding:0;line-height:1;color:#111}
+.well{background:#fff;border:1px solid;border-color:var(--lo) var(--hi) var(--hi) var(--lo);box-shadow:inset 1px 1px 0 var(--dk)}
+#buddies{width:250px;height:min(520px,calc(100% - 24px));top:12px;right:12px}
+#list{flex:1;overflow:auto;margin:6px 4px;padding:6px}
+#list h2{font-size:13px;margin:6px 0 2px}
+.bud{display:flex;align-items:center;gap:6px;padding:1px 0}
+.bud .who{flex:1;text-align:left;border:0;box-shadow:none;background:none;padding:4px 6px;overflow:hidden}
+.bud .who:hover{background:#dfe8f8}.bud b,.bud small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bud small{color:var(--mut);font-size:12px}.bud small.why{white-space:normal;overflow-wrap:anywhere}
+.dot{width:10px;height:10px;flex:none;border-radius:50%;background:#1f9d3a;border:1px solid #0b5a1c}
+.away .dot{background:#f2c200;border-color:#8a6d00}.offline .dot{background:#fff;border-color:#888}.offline b,.away b{color:var(--mut)!important;font-weight:400}
+.pres{min-height:26px;padding:0 7px;font-size:12px}
+.foot{display:flex;gap:6px;flex-wrap:wrap;padding:0 4px 4px}.foot button{flex:1}
+.chat{width:min(660px,calc(100% - 290px));height:min(600px,calc(100% - 24px));left:12px;top:12px;resize:both;overflow:hidden;min-width:300px;min-height:300px}
+.log{flex:1;overflow:auto;margin:6px 4px 4px;padding:8px 10px;overflow-wrap:anywhere}
+.m{margin:0 0 7px}.m>b{margin-right:5px}.m .t{white-space:pre-wrap}
+.m time,.m .x{color:var(--mut);font-size:12px;margin-left:6px}
+.note{color:var(--mut);font-style:italic}
+.log pre{margin:4px 0;padding:8px;background:#f1f0ec;border:1px solid #c9c5bb;overflow-x:auto;white-space:pre;font:13px/1.4 "Lucida Console",Menlo,Consolas,monospace}
+.log code{font-family:"Lucida Console",Menlo,Consolas,monospace;font-size:13px;background:#f1f0ec}
+.typing{min-height:20px;padding:0 8px;color:var(--mut);font-size:12px}
+.opts{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;padding:2px 4px 6px}
+.opts label{display:flex;gap:5px;align-items:center}.opts .sp{flex:1}
+.send{display:flex;gap:6px;padding:0 4px 4px}
+.send textarea{flex:1;height:68px;resize:none;padding:6px;border-radius:0;font-size:16px}
+.send div{display:flex;flex-direction:column;gap:4px}.send button{flex:1;width:76px}
+#task{position:absolute;z-index:1;inset:auto 0 0 0;height:42px;display:flex;gap:4px;align-items:center;padding:4px;background:var(--face);border-top:1px solid var(--hi)}
+#tabs{display:flex;gap:4px;flex:1;overflow-x:auto}#tabs button{flex:0 1 150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
+#tabs button.new{background:#ffd76a;font-weight:700}
+#net{color:#a00000;font-weight:700;padding:0 6px}
+@media(max-width:760px){.win{inset:4px!important;width:auto!important;height:auto!important;resize:none}.win:not(.top){visibility:hidden}.bar{cursor:default}}
+</style></head><body>
+<main id="desk">
+  <section class="win" id="buddies" aria-label="Buddy list">
+    <div class="bar"><span>Buddy list</span></div>
+    <div class="well" id="list"></div>
+    <div class="foot"><button id="openGroup">Group chat</button><button id="snd" aria-pressed="true">Sound: on</button></div>
+  </section>
+</main>
+<nav id="task"><div id="tabs"></div><span id="net" role="status"></span></nav>
+<script>
+{
+const TOKEN="__TOKEN__",$=id=>document.getElementById(id),GROUP="group",desk=$("desk");
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const store={get(k,d){try{return localStorage.getItem(k)??d}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+let you="You",buddies=[],rooms={},wins={},z=1,front=null,sound=store.get("sound","on")==="on",ac;
+const color=n=>buddies.find(b=>b.name===n)?.color||"#111";
+const title=r=>r===GROUP?"Group chat":r;
+
+async function api(path,body){
+  try{
+    const r=await fetch("/api/"+path,{method:"POST",headers:{"X-Chat-Token":TOKEN,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(r.ok)return true;
+    const why=r.status===403?"This page is out of date. Reload it.":(await r.json()).error;
+    if(body.room)local(body.room,"Not sent: "+why);
+  }catch{if(body.room)local(body.room,"Not sent: the chat server is not running.")}
+  return false;
+}
+function beep(f){
+  if(!sound||!navigator.userActivation?.hasBeenActive)return;
+  ac??=new AudioContext();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.frequency.setValueAtTime(f,t);o.frequency.setValueAtTime(f*1.33,t+.07);
+  g.gain.setValueAtTime(.06,t);g.gain.exponentialRampToValueAtTime(.0001,t+.22);
+  o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.23);
+}
+
+/* text -> DOM. Model output only ever becomes text nodes. */
+function rich(text){
+  const box=el("span","t");
+  text.split(/(```[\s\S]*?(?:```|$))/).forEach((part,i)=>{
+    if(i%2){box.append(el("pre","",part.replace(/^```[^\n]*\n?/,"").replace(/\n?```$/,"")));return}
+    part.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/).forEach((s,j)=>{
+      if(!s)return;
+      box.append(j%2?(s[0]==="`"?el("code","",s.slice(1,-1)):el("strong","",s.slice(2,-2))):document.createTextNode(s))})});
+  return box;
+}
+function line(m){
+  if(m.kind==="note")return el("p","m note",m.text);
+  const d=el("div","m"),n=el("b","",m.who+":");n.style.color=color(m.who);
+  d.append(n,rich(m.text));
+  if(m.at){const t=el("time","",new Date(m.at).toLocaleTimeString([],{hour:"numeric",minute:"2-digit"})),x=m.meta||{};
+    if(x.out)t.title=`${x.in} tokens in${x.cached?` (${x.cached} cached)`:""}, ${x.out} out, ${x.served_by}`;d.append(t)}
+  if(m.meta?.stopped)d.append(el("span","x","(stopped)"));
+  if(m.meta?.truncated)d.append(el("span","x","(cut off at the length limit)"));
+  return d;
+}
+function local(room,text){open(room);stick(room,()=>wins[room].live.before(el("p","m note",text)))}
+function stick(room,fn){const l=wins[room].log,end=l.scrollHeight-l.scrollTop-l.clientHeight<60;fn();if(end)l.scrollTop=l.scrollHeight}
+
+/* windows */
+function focus(w){
+  if(front!==w){front?.classList.remove("top");front=w;w.classList.add("top");w.style.zIndex=++z}
+  w.dataset.new="";tabs();
+}
+function drag(w){
+  const bar=w.querySelector(".bar");
+  w.addEventListener("pointerdown",()=>focus(w));
+  bar.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button")||innerWidth<=760)return;
+    const r=w.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;bar.setPointerCapture(e.pointerId);
+    const mv=e=>{w.style.right="auto";
+      w.style.left=Math.max(60-r.width,Math.min(innerWidth-60,e.clientX-dx))+"px";
+      w.style.top=Math.max(0,Math.min(desk.clientHeight-30,e.clientY-dy))+"px"};
+    bar.addEventListener("pointermove",mv);
+    bar.addEventListener("lostpointercapture",()=>bar.removeEventListener("pointermove",mv),{once:true})});
+}
+function tabs(){
+  const add=(w,name)=>{const b=el("button",w===front?"on":w.dataset.new?"new":"",name);b.onclick=()=>focus(w);$("tabs").append(b)};
+  $("tabs").replaceChildren();add($("buddies"),"Buddy list");
+  for(const r in wins)if(!wins[r].w.hidden)add(wins[r].w,title(r));
+}
+function open(room,show=true){
+  if(!wins[room])build(room);
+  const o=wins[room];
+  if(o.w.hidden){o.w.hidden=false;o.log.scrollTop=o.log.scrollHeight}
+  if(show){focus(o.w);if(innerWidth>760)o.input.focus()}else tabs();
+}
+function build(room){
+  const w=el("section","win chat"),bar=el("div","bar"),close=el("button","","×");
+  w.setAttribute("aria-label",title(room));close.setAttribute("aria-label","Close window");
+  bar.append(el("span","",room===GROUP?"Group chat":`${room} - private message`),close);
+  close.onclick=()=>{w.hidden=true;front=null;focus($("buddies"))};
+  const log=el("div","well log"),live=el("div"),typing=el("div","typing");log.append(live);
+  log.setAttribute("role","log");log.tabIndex=0;
+  const opts=el("div","opts"),o={w,log,live,typing,part:{}};
+  if(room===GROUP){
+    const pick=(id,label,items,key,def)=>{const l=el("label","",label),s=el("select");s.id=id;
+      items.forEach(([v,t])=>{const x=el("option","",t);x.value=v;s.append(x)});
+      s.value=store.get(key,def);s.onchange=()=>store.set(key,s.value);l.append(s);opts.append(l);return s};
+    o.mode=pick("mode","Reply",[["together","all at once"],["turns","one after another"]],"mode","together");
+    o.rounds=pick("rounds","Rounds",[1,2,3,4,5].map(n=>[n,n]),"rounds","1");
+    o.rounds.title="Above 1, the models keep talking to each other";
+  }
+  const fresh=el("button","","New chat");fresh.onclick=()=>api("clear",{room});
+  opts.append(el("span","sp"),fresh);
+  const send=el("div","send"),btns=el("div");
+  o.input=el("textarea","well");o.input.id="in-"+room;
+  o.input.placeholder=room===GROUP?"Message everyone, or @name to ask one":"Message "+room;
+  o.input.setAttribute("aria-label",o.input.placeholder);
+  o.send=el("button","","Send");o.stop=el("button","","Stop");
+  const go=async()=>{const text=o.input.value.trim();if(!text||o.send.disabled)return;
+    o.send.disabled=true;
+    if(await api("send",{room,text,mode:o.mode?.value||"together",rounds:+(o.rounds?.value||1)}))o.input.value="";
+    else busy(room)};
+  o.send.onclick=go;o.stop.onclick=()=>api("stop",{room});
+  o.input.onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();go()}};
+  o.fresh=fresh;btns.append(o.send,o.stop);send.append(o.input,btns);
+  w.append(bar,log,typing,opts,send);w.hidden=true;
+  const n=Object.keys(wins).length*26;if(n){w.style.left=12+n+"px";w.style.top=12+n+"px"}
+  desk.append(w);wins[room]=o;drag(w);fill(room);
+}
+function fill(room){
+  const o=wins[room],r=rooms[room];if(!o||!r)return;
+  o.live.replaceChildren();o.part={};o.log.replaceChildren(...r.log.map(line),o.live);
+  for(const who in r.live)part(room,who);
+  o.log.scrollTop=o.log.scrollHeight;busy(room);who(room);
+}
+function part(room,name){
+  const o=wins[room],text=rooms[room].live[name];if(!o||!text)return;
+  const d=line({who:name,text});
+  if(o.part[name])o.part[name].replaceWith(d);else o.live.append(d);o.part[name]=d;
+}
+function who(room){const o=wins[room],n=Object.keys(rooms[room].live);if(o)o.typing.textContent=n.length?n.join(", ")+(n.length>1?" are typing…":" is typing…"):""}
+function busy(room){const o=wins[room],b=rooms[room].busy;if(o){o.send.disabled=o.fresh.disabled=b;o.stop.disabled=!b}}
+
+function drawBuddies(){
+  const l=$("list");l.replaceChildren();
+  for(const [s,t] of [["online","Online"],["away","Away"],["offline","Offline"]]){
+    const g=buddies.filter(b=>b.status===s);if(!g.length)continue;
+    l.append(el("h2","",`${t} (${g.length}/${buddies.length})`));
+    g.forEach(b=>{const d=el("div","bud "+s),n=el("button","who"),nm=el("b","",b.name);nm.style.color=b.color;
+      n.append(nm,el("small",b.why?"why":"",b.why||b.model));n.title="Open a private chat with "+b.name;n.onclick=()=>open(b.name);
+      d.append(el("i","dot"),n);
+      if(s!=="offline"){const p=el("button","pres",s==="away"?"Invite":"Away");
+        p.title=s==="away"?"Bring back into the group chat":"Leave out of the group chat (an @mention still reaches it)";
+        p.onclick=()=>api("away",{name:b.name,away:s!=="away"});d.append(p)}
+      l.append(d)})}
+}
+const on={
+  snapshot(e){you=e.you;buddies=e.buddies;rooms=e.rooms;drawBuddies();if(!wins[GROUP])open(GROUP);for(const r in wins)fill(r)},
+  presence(e){buddies=e.buddies;drawBuddies()},
+  busy(e){rooms[e.room].busy=e.busy;busy(e.room)},
+  typing(e){rooms[e.room].live[e.who]="";who(e.room)},
+  delta(e){rooms[e.room].live[e.who]+=e.text;if(wins[e.room])stick(e.room,()=>part(e.room,e.who))},
+  typing_end(e){delete rooms[e.room].live[e.who];const o=wins[e.room];if(o){o.part[e.who]?.remove();delete o.part[e.who];who(e.room)}},
+  cleared(e){rooms[e.room].log=[];fill(e.room)},
+  message(e){
+    rooms[e.room].log.push(e.message);open(e.room,false);
+    const o=wins[e.room],mine=e.message.who===you;
+    stick(e.room,()=>o.live.before(line(e.message)));if(mine)o.log.scrollTop=o.log.scrollHeight;
+    if(!mine){beep(e.message.kind==="note"?330:660);if(front!==o.w){o.w.dataset.new="1";tabs()}}},
+};
+$("openGroup").onclick=()=>open(GROUP);
+const snd=$("snd"),drawSnd=()=>{snd.textContent="Sound: "+(sound?"on":"off");snd.setAttribute("aria-pressed",sound)};
+snd.onclick=()=>{sound=!sound;store.set("sound",sound?"on":"off");drawSnd()};drawSnd();
+drag($("buddies"));focus($("buddies"));
+const es=new EventSource("/api/events");
+es.onmessage=m=>{const e=JSON.parse(m.data);on[e.type]?.(e)};
+es.onopen=()=>$("net").textContent="";es.onerror=()=>$("net").textContent="Disconnected";
+}
+</script></body></html>

@@ -39,3 +39,19 @@ python scripts/start.py          # guided: keys -> smoke test -> scan -> start b
 - **Persistent state** (`state/`, git-ignored): breaker (losses, cooldown, max-drawdown halt), scout cooldowns and daily LLM budget, open-trade tracking. Atomic writes; a corrupt state file refuses to start rather than resetting the breakers. `python scripts/reset_halt.py` is the human-only reset.
 - **Virtual equity** (`risk_management.equity_cap_usd: 20`): Alpaca paper accounts start at $100k; sizing and breakers act as if the account were $20 plus P&L.
 - **Dashboard** (`echo/ui/`): positions, breaker, scout watch table with skip reasons, decisions with agent notes, settings (read-only), KILL button. Localhost only, Host-header check, CSRF token on the one POST.
+
+## Group chat (`chatroom/`)
+Instant-messenger UI for talking to several models at once. Separate from the trading code.
+```
+python scripts/chat.py --demo          # try the UI: canned replies, no keys
+pip install -e .[chat]                 # only needed for non-Claude buddies
+ant auth login                         # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+python scripts/chat.py                 # http://127.0.0.1:8770
+python scripts/chat.py --models GPT    # model ids that buddy's key can use
+```
+- **Buddies** live in `chatroom.yaml`: Claude natively, anything else through an OpenAI-compatible endpoint (OpenAI, Gemini, OpenRouter, Ollama...). Keys come from env vars or `.env`.
+- **Who answers:** everyone online, or only those you `@name`. Click a buddy for a private chat; *Away* leaves it out of the group.
+- **Reply mode:** *all at once* = independent answers to the same history; *one after another* = each sees the previous replies (order rotates every turn).
+- **Rounds** above 1 let the models answer each other, up to 5; it ends early when all of them pass. Cost grows with buddies x rounds x history length. Hover a message's time for its token counts.
+- **History:** `state/chat/*.jsonl` (git-ignored). *New chat* renames the old file rather than deleting it.
+- **How it works:** each model gets its own projection of the transcript (own lines = `assistant`, everyone else = labelled `user` turns), ordered by what it had seen when it spoke. See `chatroom/room.py`.
